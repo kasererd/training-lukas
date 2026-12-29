@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# Personal data: backups and local notes never go into the public repository
+*-backup-*.json
+/local/
+CLAUDE.local.md
+.claude/settings.local.json
+.env
+.env.*
