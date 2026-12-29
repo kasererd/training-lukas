@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sample } from './screens/Sample.tsx';
+import { App } from './App.tsx';
 import { requestPersistence } from './storage/db.ts';
 import './styles.css';
 
@@ -9,6 +9,6 @@ requestPersistence().catch(() => undefined);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Sample />
+    <App />
   </StrictMode>,
 );

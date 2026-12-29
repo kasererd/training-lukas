@@ -96,13 +96,13 @@ async function atomically(write: (tx: WriteTx, run: (step: Promise<unknown>) => 
   await tx.done;
 }
 
-/** Saving the same session's test again replaces it. */
+/** Saving a test of the same session again, or typing in the same test again, replaces it. */
 async function putTest(tx: WriteTx, test: TestResult): Promise<void> {
   const store = tx.objectStore('tests');
-  if (test.sessionId !== null) {
-    for (let cursor = await store.openCursor(); cursor; cursor = await cursor.continue()) {
-      if (cursor.value.sessionId === test.sessionId) await cursor.delete();
-    }
+  const isSame = (old: TestResult) =>
+    old.sessionId === test.sessionId && (test.sessionId !== null || (old.type === test.type && old.round === test.round));
+  for (let cursor = await store.openCursor(); cursor; cursor = await cursor.continue()) {
+    if (isSame(cursor.value)) await cursor.delete();
   }
   await store.add(test);
 }

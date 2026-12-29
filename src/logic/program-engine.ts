@@ -2,7 +2,7 @@ import { EXERCISES, type Exercise, getExercise, levelOf } from '../data/exercise
 import {
   LAST_SESSION, NEW_ROUND_SESSION, PHASES, type Phase, SHORT_REST_SECONDS, SHORT_SETS, WORKOUTS, WORKOUT_C,
 } from '../data/program.ts';
-import { dayNumber } from './calendar.ts';
+import { dayNumber, trainedAt } from './calendar.ts';
 import type { ProgramState, Session, SessionKind, SessionMode, TestResult } from './types.ts';
 
 type TestValues = Pick<TestResult, 'pullUps' | 'pushUps' | 'plankSeconds'>;
@@ -86,7 +86,7 @@ export interface BreakInfo {
 export function breakInfo(sessions: readonly Session[], now: Date): BreakInfo {
   const trained = sessions
     .filter((s) => s.status === 'completed' && s.kind !== 'C')
-    .map((s) => dayNumber(new Date(s.startedAt)));
+    .map((s) => dayNumber(trainedAt(s)));
   if (trained.length === 0) return { days: undefined, restDayHint: false, reducedSets: false, offerEasier: false };
   const days = dayNumber(now) - Math.max(...trained);
   return {
@@ -145,6 +145,12 @@ function setsInPhase(exercise: Exercise, phase: number): number {
   return exercise.sets;
 }
 
+/** Phase whose rules a session follows; undefined for tests, C and the short version. */
+export function sessionPhase({ mode, sessionNumber, reducedSets }: SessionPlan): Phase | undefined {
+  if (sessionNumber === null || mode === 'short') return undefined;
+  return reducedSets ? PHASES[0] : phaseOf(sessionNumber);
+}
+
 /** Exercises of a session in order. Tests have none, see TEST_STEPS. */
 export function plannedExercises({ kind, mode, sessionNumber, reducedSets }: SessionPlan): PlannedExercise[] {
   if (kind === 'test') return [];
@@ -159,21 +165,41 @@ export function plannedExercises({ kind, mode, sessionNumber, reducedSets }: Ses
       exercise: getExercise(id), sets: SHORT_SETS, restSeconds: SHORT_REST_SECONDS,
     }));
   }
-  const phase = reducedSets ? 1 : (phaseOf(sessionNumber ?? 1)?.id ?? 1);
+  const phase = (sessionPhase({ kind, mode, sessionNumber, reducedSets }) ?? PHASES[0]!).id;
   return [...workout.main, ...workout.extra].map(getExercise).map((exercise) => ({
     exercise, sets: setsInPhase(exercise, phase), restSeconds: exercise.restSeconds,
   }));
 }
 
-/** First set that is not logged yet; undefined when everything is done. Used to continue after a restart. */
-export function nextOpenSet(session: Session): { exerciseId: string; setIndex: number } | undefined {
-  for (const { exercise, sets } of plannedExercises(session)) {
-    for (let setIndex = 0; setIndex < sets; setIndex++) {
-      const logged = session.sets.some((s) => s.exerciseId === exercise.id && s.setIndex === setIndex);
-      if (!logged) return { exerciseId: exercise.id, setIndex };
-    }
-  }
-  return undefined;
+export interface SetPosition {
+  exerciseId: string;
+  setIndex: number;
+}
+
+/** Every planned set in order. */
+export function plannedSets(session: SessionPlan): SetPosition[] {
+  return plannedExercises(session).flatMap(({ exercise, sets }) =>
+    Array.from({ length: sets }, (_, setIndex) => ({ exerciseId: exercise.id, setIndex })),
+  );
+}
+
+/**
+ * Where to continue after a restart: the set after the last logged one, so skipped
+ * exercises do not come back. Undefined when nothing is left.
+ */
+export function nextOpenSet(session: Session): SetPosition | undefined {
+  return plannedSets(session)[lastLoggedIndex(session) + 1];
+}
+
+/** The latest logged set in the order of the plan. */
+export function lastLoggedSet(session: Session): SetPosition | undefined {
+  return plannedSets(session)[lastLoggedIndex(session)];
+}
+
+function lastLoggedIndex(session: Session): number {
+  return plannedSets(session).findLastIndex(({ exerciseId, setIndex }) =>
+    session.sets.some((s) => s.exerciseId === exerciseId && s.setIndex === setIndex),
+  );
 }
 
 /**

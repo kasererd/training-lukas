@@ -11,6 +11,8 @@ export interface WarmupStation {
 
 export const STATION_SECONDS = 45;
 export const CHANGE_SECONDS = 5;
+/** Time to get into position before an exercise on time. */
+export const LEAD_SECONDS = 10;
 
 const JACKS_STANCE = 'Leise auf dem ganzen Fuß aufsetzen, nicht auf der Außenkante.';
 

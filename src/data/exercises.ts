@@ -18,6 +18,10 @@ export interface Level {
   loadKg?: number;
   /** Replaces the wrist advice of the exercise. */
   wrist?: string;
+  /** What has to be set up; replaces the setup of the exercise. */
+  setup?: readonly string[];
+  /** Logged with every set. */
+  bandLayers?: 1 | 2;
 }
 
 export interface Exercise {
@@ -32,6 +36,8 @@ export interface Exercise {
   range: Range;
   restSeconds: number;
   muscles: MuscleUse;
+  /** What has to be set up, for the preview and the rest before the exercise. */
+  setup: readonly string[];
   preparation?: string;
   execution: string;
   mistake: string;
@@ -61,17 +67,25 @@ const ROW_STANCE =
   'Fersen hüftbreit, Füße gerade, nicht nach außen kippen. Mit gebeugten Knien: ganzer Fuß am Boden.';
 export const FRONT_FOOT_STANCE = `Vorderer Fuß: ${TRIPOD_STANCE} Kippt er nach außen, Großzehenballen bewusst in den Boden drücken.`;
 
+const BOX_30 = 'Box 30 cm';
+const BOX_40 = 'Box 40 cm';
+const BOX_50 = 'Box 50 cm';
+const BACKPACK = 'Rucksack';
+const MAT = 'Matte';
+const BAND = 'Band';
+const ROW_RINGS = 'Ringe passend zur Körperneigung';
+
 const ROW_LEVELS: readonly Level[] = [
   { text: 'Körper etwa 45° geneigt' },
   { text: 'Etwa 30° zum Boden, Knie gebeugt' },
   { text: 'Fast waagrecht, Beine gestreckt' },
-  { text: 'Füße auf der Box (30 cm)' },
-  { text: 'Füße auf der Box (30 cm), oben 3 s halten' },
+  { text: 'Füße auf der Box (30 cm)', setup: [ROW_RINGS, BOX_30] },
+  { text: 'Füße auf der Box (30 cm), oben 3 s halten', setup: [ROW_RINGS, BOX_30] },
 ];
 const BAND_LEVELS: readonly Level[] = [
-  { text: 'Band einfach, locker' },
-  { text: 'Band einfach, kürzer gefasst' },
-  { text: 'Band doppelt' },
+  { text: 'Band einfach, locker', bandLayers: 1 },
+  { text: 'Band einfach, kürzer gefasst', bandLayers: 1 },
+  { text: 'Band doppelt', bandLayers: 2 },
 ];
 
 const RING_PULL_UP: Exercise = {
@@ -80,18 +94,22 @@ const RING_PULL_UP: Exercise = {
   role: 'pull', unit: 'reps', perSide: false,
   sets: 3, range: { min: 6, max: 10 }, restSeconds: 90,
   muscles: { primary: ['lats', 'biceps'], secondary: ['upper-back', 'forearms', 'abs'] },
+  setup: ['Ringe'],
   execution:
     'Schulterblätter nach unten ziehen, dann Ellbogen Richtung Rippen. Langsam ganz ablassen. Bei Fußhilfe nur so viel mitdrücken wie nötig.',
   mistake: 'Schwung holen, unten in die Schultern fallen.',
   stance: 'Bei Fußhilfe über den ganzen Fuß drücken, nicht über die Außenkante.',
   wrist: RING_WRIST,
   levels: [
-    { text: 'Ringe tief, beide Füße am Boden helfen' },
-    { text: 'Füße vorne auf der Box (30 cm)' },
+    { text: 'Ringe tief, beide Füße am Boden helfen', setup: ['Ringe tief'] },
+    { text: 'Füße vorne auf der Box (30 cm)', setup: ['Ringe', BOX_30] },
     { text: 'Nur ein Fuß hilft, Seite pro Satz wechseln' },
     { text: 'Mit Fußhilfe hoch, frei in 5 s ablassen', range: { min: 3, max: 5 } },
-    { text: 'Frei', range: { min: 3, max: 8 } },
-    { text: 'Frei mit Rucksack ab 2,5 kg', range: { min: 3, max: 8 }, loadKg: 2.5 },
+    { text: 'Frei', range: { min: 3, max: 8 }, setup: ['Ringe hoch, frei hängend'] },
+    {
+      text: 'Frei mit Rucksack ab 2,5 kg', range: { min: 3, max: 8 }, loadKg: 2.5,
+      setup: ['Ringe hoch, frei hängend', BACKPACK],
+    },
   ],
   progression: true,
 };
@@ -102,17 +120,18 @@ const FEET_ELEVATED_PUSH_UP: Exercise = {
   role: 'push', unit: 'reps', perSide: false,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 90,
   muscles: { primary: ['chest', 'triceps'], secondary: ['front-delts', 'abs'] },
+  setup: [],
   execution:
     'Hände etwas breiter als die Schultern, Ellbogen schräg nach hinten, Körper in einer Linie. Brust bis knapp über den Boden.',
   mistake: 'Hohlkreuz, Kopf voraus.',
   wrist: FLOOR_WRIST,
   levels: [
-    { text: 'Hände auf der Box (40 cm)' },
+    { text: 'Hände auf der Box (40 cm)', setup: [BOX_40] },
     { text: 'Am Boden' },
-    { text: 'Füße auf 30 cm' },
-    { text: 'Füße auf 40 cm' },
-    { text: 'Füße auf 50 cm' },
-    { text: 'Füße auf 50 cm mit Rucksack ab 5 kg', loadKg: 5 },
+    { text: 'Füße auf 30 cm', setup: [BOX_30] },
+    { text: 'Füße auf 40 cm', setup: [BOX_40] },
+    { text: 'Füße auf 50 cm', setup: [BOX_50] },
+    { text: 'Füße auf 50 cm mit Rucksack ab 5 kg', loadKg: 5, setup: [BOX_50, BACKPACK] },
   ],
   progression: true,
 };
@@ -123,6 +142,7 @@ export const RING_ROW: Exercise = {
   role: 'pull', unit: 'reps', perSide: false,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 90,
   muscles: { primary: ['lats', 'upper-back'], secondary: ['rear-delts', 'biceps', 'forearms'] },
+  setup: [ROW_RINGS],
   execution:
     'Ringe schulterbreit, Handflächen zueinander. Körper gerade wie ein Brett, Schulterblätter zuerst zusammenziehen, dann Ringe zu den Rippen. Langsam ablassen.',
   mistake: 'Hüfte hängt durch, Schultern wandern zu den Ohren.',
@@ -138,16 +158,17 @@ const HIP_BRIDGE: Exercise = {
   role: 'legs', unit: 'reps', perSide: true,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 75,
   muscles: { primary: ['glutes', 'hamstrings'], secondary: ['lower-back', 'abs'] },
+  setup: [MAT],
   execution:
     'Rückenlage, die ganze Ferse drückt (nicht die Außenkante), Hüfte bis zur geraden Linie heben, 1 s halten.',
   mistake: 'Hohlkreuz statt Hüftstreckung.',
   stance: 'Ferse mittig belasten, Fuß gerade nach vorne.',
   levels: [
-    { text: 'Beidbeinig, Füße auf der Box (30 cm)', range: { min: 12, max: 15 }, perSide: false },
+    { text: 'Beidbeinig, Füße auf der Box (30 cm)', range: { min: 12, max: 15 }, perSide: false, setup: [MAT, BOX_30] },
     { text: 'Einbeinig, Fuß am Boden' },
-    { text: 'Einbeinig, Fuß auf 30 cm' },
-    { text: 'Einbeinig, Fuß auf 40 cm' },
-    { text: 'Einbeinig, Fuß auf 40 cm, oben 3 s halten' },
+    { text: 'Einbeinig, Fuß auf 30 cm', setup: [MAT, BOX_30] },
+    { text: 'Einbeinig, Fuß auf 40 cm', setup: [MAT, BOX_40] },
+    { text: 'Einbeinig, Fuß auf 40 cm, oben 3 s halten', setup: [MAT, BOX_40] },
   ],
   progression: true,
 };
@@ -158,6 +179,7 @@ const FACE_PULL: Exercise = {
   role: 'pull', unit: 'reps', perSide: false,
   sets: 3, range: { min: 15, max: 20 }, restSeconds: 60,
   muscles: { primary: ['rear-delts', 'upper-back'], secondary: ['traps'] },
+  setup: ['Ringe auf Gesichtshöhe', BAND],
   preparation:
     'Beide Ringe auf Gesichtshöhe stellen, Band durch beide Ringe führen, je ein Ende pro Hand. Zurückgehen, bis Zug da ist.',
   execution:
@@ -166,10 +188,13 @@ const FACE_PULL: Exercise = {
   stance: `Hüftbreit. ${TRIPOD_STANCE}`,
   wrist: RING_WRIST,
   levels: [
-    { text: 'Band einfach' },
-    { text: 'Band einfach, Griff 30 cm kürzer' },
-    { text: 'Band doppelt genommen' },
-    { text: 'An den Ringen mit Körpergewicht, fast aufrecht', range: { min: 8, max: 12 } },
+    { text: 'Band einfach', bandLayers: 1 },
+    { text: 'Band einfach, Griff 30 cm kürzer', bandLayers: 1 },
+    { text: 'Band doppelt genommen', bandLayers: 2 },
+    {
+      text: 'An den Ringen mit Körpergewicht, fast aufrecht', range: { min: 8, max: 12 },
+      setup: ['Ringe auf Gesichtshöhe'],
+    },
   ],
   progression: true,
 };
@@ -180,6 +205,7 @@ const PRONE_BACK_EXTENSION: Exercise = {
   role: 'core', unit: 'reps', perSide: false,
   sets: 2, range: { min: 10, max: 15 }, restSeconds: 60,
   muscles: { primary: ['lower-back'], secondary: ['glutes', 'upper-back', 'hamstrings'] },
+  setup: [MAT],
   execution:
     'Bauchlage auf der Matte, Blick zum Boden. Brust wenige Zentimeter abheben, 2 s halten, langsam senken.',
   mistake: 'Kopf in den Nacken, mit Schwung hochreißen.',
@@ -199,12 +225,16 @@ const PIKE_PUSH_UP: Exercise = {
   role: 'push', unit: 'reps', perSide: false,
   sets: 3, range: { min: 6, max: 10 }, restSeconds: 90,
   muscles: { primary: ['front-delts', 'triceps'], secondary: ['traps', 'chest'] },
+  setup: [],
   execution:
     'Hüfte hoch, Körper bildet ein umgedrehtes V. Kopf schräg nach vorne zwischen die Hände senken, dann hochdrücken.',
   mistake: 'Hüfte sinkt ab und es wird ein normaler Liegestütz.',
   wrist: FLOOR_WRIST,
   levels: [
-    { text: 'Füße am Boden' }, { text: 'Füße auf 30 cm' }, { text: 'Füße auf 40 cm' }, { text: 'Füße auf 50 cm' },
+    { text: 'Füße am Boden' },
+    { text: 'Füße auf 30 cm', setup: [BOX_30] },
+    { text: 'Füße auf 40 cm', setup: [BOX_40] },
+    { text: 'Füße auf 50 cm', setup: [BOX_50] },
   ],
   progression: true,
 };
@@ -215,6 +245,7 @@ const RING_ROW_UNDERHAND: Exercise = {
   role: 'pull', unit: 'reps', perSide: false,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 90,
   muscles: { primary: ['lats', 'biceps'], secondary: ['upper-back', 'rear-delts', 'forearms'] },
+  setup: [ROW_RINGS],
   execution: 'Handflächen zeigen zum Gesicht, Ellbogen eng am Körper, Ringe zum unteren Rippenbogen.',
   mistake: 'Nur mit den Armen ziehen.',
   stance: ROW_STANCE,
@@ -229,14 +260,15 @@ const SLOW_PUSH_UP: Exercise = {
   role: 'push', unit: 'reps', perSide: false,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 90,
   muscles: { primary: ['chest', 'triceps'], secondary: ['front-delts', 'abs'] },
+  setup: [],
   execution: '3 s absenken, zügig hoch.',
   mistake: 'Das letzte Stück fallen lassen.',
   wrist: FLOOR_WRIST,
   levels: [
     { text: 'Am Boden, 3 s ab' },
     { text: 'Am Boden, 3 s ab und 1 s unten halten' },
-    { text: 'An den Ringen auf Hüfthöhe, 3 s ab', wrist: RING_WRIST },
-    { text: 'An den Ringen knapp über dem Boden, 3 s ab', wrist: RING_WRIST },
+    { text: 'An den Ringen auf Hüfthöhe, 3 s ab', wrist: RING_WRIST, setup: ['Ringe auf Hüfthöhe'] },
+    { text: 'An den Ringen knapp über dem Boden, 3 s ab', wrist: RING_WRIST, setup: ['Ringe knapp über dem Boden'] },
   ],
   progression: true,
 };
@@ -247,6 +279,7 @@ const BULGARIAN_SPLIT_SQUAT: Exercise = {
   role: 'legs', unit: 'reps', perSide: true,
   sets: 3, range: { min: 8, max: 12 }, restSeconds: 90,
   muscles: { primary: ['quads', 'glutes'], secondary: ['hamstrings', 'adductors'] },
+  setup: [],
   execution:
     'Großer Schritt, hinterer Fußrist auf der Box. Senkrecht absenken, vorderes Knie folgt der Fußspitze, ganzer vorderer Fuß bleibt am Boden. An Wand oder Ring festhalten, bis der Stand sicher ist.',
   mistake: 'Stand zu eng, Knie kippt nach innen.',
@@ -254,10 +287,10 @@ const BULGARIAN_SPLIT_SQUAT: Exercise = {
   harderHint: 'Nur annehmen, wenn der vordere Fuß auf beiden Seiten ruhig steht.',
   levels: [
     { text: 'Beide Füße am Boden' },
-    { text: 'Hinterer Fuß auf 30 cm' },
-    { text: 'Hinterer Fuß auf 40 cm' },
-    { text: 'Hinterer Fuß auf 40 cm mit Rucksack 5 kg', loadKg: 5 },
-    { text: 'Hinterer Fuß auf 40 cm mit Rucksack ab 10 kg', loadKg: 10 },
+    { text: 'Hinterer Fuß auf 30 cm', setup: [BOX_30] },
+    { text: 'Hinterer Fuß auf 40 cm', setup: [BOX_40] },
+    { text: 'Hinterer Fuß auf 40 cm mit Rucksack 5 kg', loadKg: 5, setup: [BOX_40, BACKPACK] },
+    { text: 'Hinterer Fuß auf 40 cm mit Rucksack ab 10 kg', loadKg: 10, setup: [BOX_40, BACKPACK] },
   ],
   progression: true,
 };
@@ -268,10 +301,12 @@ const SIDE_PLANK: Exercise = {
   role: 'core', unit: 'seconds', perSide: true,
   sets: 2, range: { min: 25, max: 40 }, restSeconds: 45,
   muscles: { primary: ['obliques'], secondary: ['abductors', 'glutes', 'abs'] },
+  setup: [MAT],
   execution: 'Ellbogen unter der Schulter, Hüfte hoch, gerade Linie von Kopf bis Fuß. Ruhig weiteratmen.',
   mistake: 'Hüfte sinkt ab, Oberkörper dreht nach vorne.',
   levels: [
-    { text: 'Auf den Knien' }, { text: 'Gestreckte Beine' }, { text: 'Oberes Bein abgehoben' }, { text: 'Füße auf der Box (30 cm)' },
+    { text: 'Auf den Knien' }, { text: 'Gestreckte Beine' }, { text: 'Oberes Bein abgehoben' },
+    { text: 'Füße auf der Box (30 cm)', setup: [MAT, BOX_30] },
   ],
   progression: true,
 };
@@ -282,10 +317,11 @@ const PLANK: Exercise = {
   role: 'core', unit: 'seconds', perSide: false,
   sets: 2, range: { min: 40, max: 60 }, restSeconds: 45,
   muscles: { primary: ['abs'], secondary: ['obliques', 'glutes', 'front-delts'] },
+  setup: [MAT],
   execution: 'Ellbogen unter den Schultern, Gesäß anspannen, Becken leicht einrollen, Blick zum Boden.',
   mistake: 'Hüfte hängt durch.',
   levels: [
-    { text: 'Normal' }, { text: 'Füße auf der Box (30 cm)' }, { text: 'Beine abwechselnd kurz abheben' }, { text: 'Ellbogen eine Handbreit weiter vorne' },
+    { text: 'Normal' }, { text: 'Füße auf der Box (30 cm)', setup: [MAT, BOX_30] }, { text: 'Beine abwechselnd kurz abheben' }, { text: 'Ellbogen eine Handbreit weiter vorne' },
   ],
   progression: true,
 };
@@ -296,6 +332,7 @@ const WRIST_EXTENSION: Exercise = {
   role: 'extra', unit: 'reps', perSide: true,
   sets: 2, range: { min: 12, max: 15 }, restSeconds: 45,
   muscles: { primary: ['forearms'], secondary: [] },
+  setup: [BAND],
   preparation:
     'Sitzen, Unterarm liegt auf dem Oberschenkel, Hand ragt über das Knie, Handfläche nach unten. Band unter dem Fuß, Ende in der Hand.',
   execution: 'Handrücken heben, die andere Hand hilft mit. Ohne Hilfe in 3 bis 4 s senken. Locker greifen.',
@@ -310,6 +347,7 @@ const FOREARM_ROTATION: Exercise = {
   role: 'extra', unit: 'reps', perSide: true,
   sets: 2, range: { min: 12, max: 15 }, restSeconds: 45,
   muscles: { primary: ['forearms'], secondary: ['biceps'] },
+  setup: [BAND],
   preparation:
     'Sitzen, Ellbogen 90° am Körper, Unterarm auf dem Oberschenkel. Band einmal um die Hand gewickelt, anderes Ende unter dem Fuß.',
   execution: 'Handfläche langsam nach oben und wieder nach unten drehen, Handgelenk bleibt gerade.',
@@ -324,6 +362,7 @@ const FOREFOOT_DOME: Exercise = {
   role: 'extra', unit: 'reps', perSide: true,
   sets: 2, range: { min: 8, max: 12 }, restSeconds: 30,
   muscles: { primary: [], secondary: [] },
+  setup: [],
   preparation: 'Barfuß sitzen, Fuß flach am Boden, Knie über dem Fuß.',
   execution:
     'Zehen bleiben lang und liegen auf. Die Mitte des Vorfußes hinter den Zehen sanft anheben, Großzehen- und Kleinzehenballen ziehen zueinander. 5 s halten, langsam lösen.',
@@ -338,6 +377,7 @@ const TOE_SPREAD: Exercise = {
   role: 'extra', unit: 'reps', perSide: true,
   sets: 2, range: { min: 10, max: 15 }, restSeconds: 30,
   muscles: { primary: [], secondary: [] },
+  setup: [],
   preparation: 'Barfuß sitzen, Fuß flach am Boden.',
   execution: 'Alle Zehen auseinanderspreizen, 3 s halten, locker lassen. Ballen bleiben am Boden.',
   mistake: 'Zehen krallen oder abheben.',
@@ -351,6 +391,7 @@ const BAND_EVERSION: Exercise = {
   role: 'extra', unit: 'reps', perSide: true,
   sets: 2, range: { min: 12, max: 15 }, restSeconds: 30,
   muscles: { primary: [], secondary: [] },
+  setup: [BAND],
   preparation: 'Sitzen, Beine gestreckt, Ferse am Boden. Band als Schlaufe um beide Vorfüße.',
   execution: 'Einen Vorfuß gegen das Band nach außen drehen, 1 s halten, in 3 s zurück. Der andere Fuß hält still.',
   mistake: 'Das ganze Bein dreht mit.',
@@ -364,6 +405,7 @@ const SINGLE_LEG_STAND: Exercise = {
   role: 'extra', unit: 'seconds', perSide: true,
   sets: 2, range: { min: 20, max: 30 }, restSeconds: 30,
   muscles: { primary: [], secondary: [] },
+  setup: [],
   preparation: 'Barfuß auf festem Boden, Wand oder Ring in Griffweite.',
   execution: 'Knie leicht gebeugt, ruhig stehen. Großzehenballen bleibt am Boden.',
   stance: TRIPOD_STANCE,
@@ -380,6 +422,7 @@ const CALF_STRETCH: Exercise = {
   role: 'extra', unit: 'seconds', perSide: true,
   sets: 2, range: { min: 30, max: 30 }, restSeconds: 15,
   muscles: { primary: ['calves'], secondary: [] },
+  setup: [],
   preparation: 'Hände an der Wand, ein Fuß hinten, Ferse am Boden, Fuß gerade nach vorne.',
   execution:
     'Hinteres Knie gestreckt nach vorne lehnen, bis die Wade leicht zieht. Danach im Sitzen die Zehen sanft Richtung Schienbein ziehen. Je 15 s.',
@@ -414,5 +457,7 @@ export function levelOf(exercise: Exercise, level: number) {
     perSide: found.perSide ?? exercise.perSide,
     loadKg: found.loadKg,
     wrist: found.wrist ?? exercise.wrist,
+    setup: found.setup ?? exercise.setup,
+    bandLayers: found.bandLayers,
   };
 }

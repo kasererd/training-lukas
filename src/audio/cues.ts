@@ -8,7 +8,9 @@ const TONES: Record<CueKind, { hz: number; seconds: number }> = {
 };
 
 let context: AudioContext | undefined;
-let scheduled: OscillatorNode[] = [];
+let scheduled: { oscillator: OscillatorNode; start: number }[] = [];
+/** Tolerance between the wall clock and the audio clock, in seconds. */
+const STARTED_TOLERANCE = 0.1;
 
 /** Must be called from a tap, otherwise the browser keeps audio blocked. */
 export async function unlockAudio(): Promise<void> {
@@ -16,18 +18,23 @@ export async function unlockAudio(): Promise<void> {
   if (context.state !== 'running') await context.resume();
 }
 
-export function cancelCues(): void {
-  for (const oscillator of scheduled) {
+export const isAudioRunning = (): boolean => context?.state === 'running';
+
+/** `keepSounding` lets a tone that has already started ring out, e.g. when the next countdown follows at once. */
+export function cancelCues(keepSounding = false): void {
+  const started = keepSounding && context ? context.currentTime + STARTED_TOLERANCE : -1;
+  for (const { oscillator, start } of scheduled) {
+    if (start <= started) continue;
     oscillator.onended = null;
     oscillator.stop();
     oscillator.disconnect();
   }
-  scheduled = [];
+  scheduled = scheduled.filter(({ start }) => start <= started);
 }
 
 /** Replaces all planned tones. `now` and cue times are epoch milliseconds. */
 export function scheduleCues(cues: readonly Cue[], now: number, volume: number): void {
-  cancelCues();
+  cancelCues(true);
   if (!context || context.state !== 'running' || volume <= 0) return;
   const audio = context;
   for (const cue of cues) {
@@ -45,10 +52,10 @@ export function scheduleCues(cues: readonly Cue[], now: number, volume: number):
     oscillator.connect(gain).connect(audio.destination);
     oscillator.onended = () => {
       gain.disconnect();
-      scheduled = scheduled.filter((other) => other !== oscillator);
+      scheduled = scheduled.filter((other) => other.oscillator !== oscillator);
     };
     oscillator.start(start);
     oscillator.stop(start + seconds);
-    scheduled.push(oscillator);
+    scheduled.push({ oscillator, start });
   }
 }

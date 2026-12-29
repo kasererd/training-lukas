@@ -73,13 +73,13 @@ test('a start test typed in by hand is stored without a session', async ({ page 
   const all = await page.evaluate(async () => {
     const { db, engine } = window;
     const values = { pullUps: 1, pushUps: 8, squats60s: 1, plankSeconds: 40 };
-    await db.saveManualTest(
-      { sessionId: null, type: 'start', round: 1, date: new Date().toISOString(), ...values },
-      engine.createProgram(values),
-    );
+    const test = { sessionId: null, type: 'start' as const, round: 1, date: new Date().toISOString(), ...values };
+    await db.saveManualTest({ ...test, pushUps: 1 }, engine.createProgram(values));
+    await db.saveManualTest(test, engine.createProgram(values)); // Saving again replaces the first one.
     return db.loadAll();
   });
   expect(all.sessions).toEqual([]);
+  expect(all.tests).toHaveLength(1);
   expect(all.tests).toMatchObject([{ sessionId: null, pushUps: 8 }]);
   expect(all.program).toMatchObject({ nextSession: 1, levels: { 'ring-pull-up': 4, 'side-plank': 2 } });
 });

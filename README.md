@@ -2,7 +2,7 @@
 
 Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funktioniert ohne Internet und speichert alles nur auf dem Handy.
 
-**Stand:** Meilenstein 2. Zu sehen ist weiterhin nur die Musterübung (Rudern an den Ringen). Alle Übungen, Trainingsregeln und das Speichern sind im Hintergrund fertig, die Bildschirme dafür folgen mit Meilenstein 3.
+**Stand:** Meilenstein 3. Starttest, die Einheiten A, B und C, Kurzversion und Fortsetzen funktionieren. Animiert ist bisher nur das Rudern an den Ringen, die anderen Übungen zeigen einen Platzhalter. Verlauf und Sicherung folgen mit Meilenstein 5.
 
 ## App am Handy installieren
 
@@ -11,10 +11,17 @@ Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funkti
 3. Oben rechts auf die drei Punkte tippen, dann **App installieren** oder **Zum Startbildschirm hinzufügen** wählen.
 4. Prüfen: Flugmodus einschalten, die App vom Startbildschirm öffnen. Sie muss normal starten.
 
+## Trainieren
+
+1. Beim ersten Mal die Hinweise lesen und **Verstanden** tippen.
+2. **Starttest starten** oder, wenn die Werte schon bekannt sind, **Werte sind schon bekannt**. Daraus ergeben sich die Startstufen.
+3. Auf der Startseite **Starten** tippen. Nach dem Aufwärmen nach jedem Satz **Satz fertig** tippen: Die Pause läuft sofort, dabei die geschafften Wiederholungen eintragen.
+4. Jeder Satz wird sofort gespeichert. Wird die App geschlossen, zeigt die Startseite **Fortsetzen**.
+
 ## Ton neben Musik prüfen
 
 1. In einer Musik-App ein Lied starten.
-2. Die Trainings-App öffnen, **10 s** wählen und **Countdown starten** tippen.
+2. In der Trainings-App unter **Einstellungen** auf **Ton testen** tippen.
 3. Zu hören sind: ein Ton bei der Hälfte, drei kurze Töne in den letzten 3 Sekunden, ein längerer, höherer Ton am Ende. Die Musik soll dabei weiterlaufen.
 
 ## Neue Version
@@ -23,7 +30,7 @@ Die App lädt neue Versionen im Hintergrund und zeigt dann „Neue Version verf�
 
 ## Datensicherung
 
-Trainingsdaten gibt es noch nicht. Sobald sie gespeichert werden, gilt: Vor einem Handywechsel oder dem Löschen der Chrome-Daten eine Sicherung erstellen.
+Die Trainingsdaten liegen nur auf dem Handy. Sichern lassen sie sich erst mit Meilenstein 5. Bis dahin die Chrome-Daten nicht löschen und die App nicht deinstallieren, sonst sind sie weg.
 
 ## Eigene Kopie veröffentlichen
 

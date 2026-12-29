@@ -14,6 +14,12 @@ export function weekNumber(date: Date): number {
   return Math.floor((dayNumber(date) + 3) / 7); // 1 January 1970 was a Thursday.
 }
 
+/** When a session was trained: its last set, because it may have been continued on another day. */
+export function trainedAt({ sets, startedAt, finishedAt, kind }: Session): Date {
+  const last = sets.map((s) => s.completedAt).sort().at(-1);
+  return new Date(last ?? (kind === 'test' ? finishedAt : undefined) ?? startedAt);
+}
+
 export interface WeekStatus {
   /** Finished sessions of A, B and final test, at most the goal. */
   main: number;
@@ -22,7 +28,7 @@ export interface WeekStatus {
 }
 
 function statusOf(sessions: readonly Session[], week: number): WeekStatus {
-  const done = sessions.filter((s) => s.status === 'completed' && weekNumber(new Date(s.startedAt)) === week);
+  const done = sessions.filter((s) => s.status === 'completed' && weekNumber(trainedAt(s)) === week);
   // The start test has no session number and is not a training session.
   const main = Math.min(WEEKLY_MAIN_GOAL, done.filter((s) => s.sessionNumber !== null).length);
   const c = Math.min(WEEKLY_C_GOAL, done.filter((s) => s.kind === 'C').length);

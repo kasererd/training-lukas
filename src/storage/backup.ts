@@ -1,7 +1,8 @@
 // Backup file format and its strict check. Reading a file never touches stored data.
-import { EXERCISES, getExercise, isExerciseId, levelOf } from '../data/exercises.ts';
+import { EXERCISES, getExercise, isExerciseId } from '../data/exercises.ts';
 import { LAST_SESSION } from '../data/program.ts';
 import { kindOf } from '../logic/program-engine.ts';
+import { VALUE_FIELDS, valueFields } from '../logic/sets.ts';
 import type { ProgramState, Session, SetLog, TestResult } from '../logic/types.ts';
 import type { Settings, Snapshot } from './db.ts';
 import { SCHEMA_VERSION } from './migrations.ts';
@@ -21,7 +22,10 @@ export type BackupResult = { ok: true; backup: Backup } | { ok: false; error: Ba
 export function createBackup(snapshot: Snapshot, now: Date): Backup {
   if (!snapshot.program) throw new Error('Nothing to back up yet');
   const { program, sessions, tests, settings } = snapshot;
-  return { schemaVersion: SCHEMA_VERSION, exportedAt: now.toISOString(), program, sessions, tests, settings };
+  const backup = { schemaVersion: SCHEMA_VERSION, exportedAt: now.toISOString(), program, sessions, tests, settings };
+  // A file that could not be read back would be worse than an error now.
+  if (!parseBackup(JSON.stringify(backup)).ok) throw new Error('The backup could not be read back');
+  return backup;
 }
 
 export function backupFileName(now: Date): string {
@@ -76,14 +80,10 @@ const hasSetShape = shape({
   bandLayers: optional(oneOf(1, 2)),
   completedAt: isDate,
 } satisfies Record<keyof SetLog, Check>);
-const VALUE_FIELDS = ['reps', 'repsLeft', 'repsRight', 'seconds', 'secondsLeft', 'secondsRight'] as const;
 
 /** Exactly the value fields that belong to the exercise on this level. */
 function hasMatchingValues(set: SetLog): boolean {
-  const exercise = getExercise(set.exerciseId);
-  const expected: string[] = levelOf(exercise, set.level).perSide
-    ? [`${exercise.unit}Left`, `${exercise.unit}Right`]
-    : [exercise.unit];
+  const expected = valueFields(set.exerciseId, set.level);
   return VALUE_FIELDS.every((field) => (set[field] !== undefined) === expected.includes(field));
 }
 
