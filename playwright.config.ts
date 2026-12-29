@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
 const url = 'http://localhost:4173/training-lukas/';
+const devUrl = 'http://localhost:5174/training-lukas/';
 
 export default defineConfig({
-  testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: {
@@ -12,6 +12,14 @@ export default defineConfig({
     // Locally the preinstalled Edge is used, so no extra browser download is needed.
     channel: process.env.CI ? undefined : 'msedge',
   },
-  // Expects a finished build in dist/.
-  webServer: { command: 'npm run preview', url, reuseExistingServer: false },
+  projects: [
+    { name: 'app', testDir: 'tests/e2e' },
+    // Real IndexedDB: loads the storage modules from the development server.
+    { name: 'storage', testDir: 'tests/storage', use: { baseURL: devUrl } },
+  ],
+  webServer: [
+    // Expects a finished build in dist/.
+    { command: 'npm run preview', url, reuseExistingServer: false },
+    { command: 'npm run dev -- --port 5174 --strictPort', url: devUrl, reuseExistingServer: false },
+  ],
 });

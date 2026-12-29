@@ -5,7 +5,7 @@ import { MuscleMap } from '../components/MuscleMap.tsx';
 import { UpdateNotice } from '../components/UpdateNotice.tsx';
 import { useCountdown } from '../components/useCountdown.ts';
 import { useWakeLock } from '../components/useWakeLock.ts';
-import { RING_ROW } from '../data/exercises.ts';
+import { RING_ROW, WRIST_WARNING, levelOf } from '../data/exercises.ts';
 import { formatTime } from '../logic/timer.ts';
 
 const DURATIONS = [10, 45, RING_ROW.restSeconds];
@@ -40,11 +40,16 @@ export function Sample() {
             </button>
           ))}
         </fieldset>
-        <p className="level-text" aria-live="polite">{RING_ROW.levels[level - 1]}</p>
+        <p className="level-text" aria-live="polite">{levelOf(RING_ROW, level).text}</p>
 
         <section>
           <h2>So geht es</h2>
           <p>{RING_ROW.execution}</p>
+          <h2>Fußstand</h2>
+          <p>{RING_ROW.stance}</p>
+          <h2>Handgelenk</h2>
+          <p>{levelOf(RING_ROW, level).wrist}</p>
+          <p>{WRIST_WARNING}</p>
           <h2>Häufiger Fehler</h2>
           <p>{RING_ROW.mistake}</p>
         </section>

@@ -2,7 +2,7 @@
 
 Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funktioniert ohne Internet und speichert alles nur auf dem Handy.
 
-**Stand:** Meilenstein 1. Zu sehen ist eine Musterübung (Rudern an den Ringen) mit Animation, Muskelkarte, Countdown und Ton. Das eigentliche Training folgt.
+**Stand:** Meilenstein 2. Zu sehen ist weiterhin nur die Musterübung (Rudern an den Ringen). Alle Übungen, Trainingsregeln und das Speichern sind im Hintergrund fertig, die Bildschirme dafür folgen mit Meilenstein 3.
 
 ## App am Handy installieren
 
