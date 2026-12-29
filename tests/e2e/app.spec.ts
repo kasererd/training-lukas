@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { button, doRepsSet, enterStartTest, open, skipWarmup, stored, timer } from './helpers.ts';
+import { button, doRepsSet, enterStartTest, open, skipWarmup, stored, timer, trackTones } from './helpers.ts';
 
 test('complete session without network, nothing is sent to other servers', async ({ page, context }) => {
   const foreign: string[] = [];
@@ -65,24 +65,7 @@ test('tones are planned on the audio clock', async ({ page }) => {
 });
 
 test('planned tones follow the rest: no half-time tone, skipping and a silent audio clock', async ({ page }) => {
-  await page.addInitScript(() => {
-    const live = new Set<AudioNode>();
-    navigator.vibrate = () => { Object.assign(window, { vibrated: true }); return true; };
-    const state = { live, audio: undefined as AudioContext | undefined };
-    Object.assign(window, { state });
-    const { start, disconnect } = OscillatorNode.prototype;
-    OscillatorNode.prototype.start = function (when) {
-      state.audio = this.context as AudioContext;
-      live.add(this);
-      start.call(this, when);
-    };
-    OscillatorNode.prototype.disconnect = function (this: OscillatorNode) {
-      live.delete(this);
-      (disconnect as () => void).call(this);
-    } as typeof disconnect;
-  });
-  type State = { state: { live: Set<AudioNode>; audio: AudioContext } };
-  const planned = () => page.evaluate(() => (window as unknown as State).state.live.size);
+  const { planned, suspend } = await trackTones(page);
   await page.clock.install();
   await open(page);
   await button(page, 'Einstellungen').click();
@@ -100,7 +83,7 @@ test('planned tones follow the rest: no half-time tone, skipping and a silent au
   await button(page, 'Satz fertig').click();
   await expect.poll(planned).toBe(4);
   // E.g. a phone call: the time is up on time, but the audio clock stands still.
-  await page.evaluate(() => (window as unknown as State).state.audio.suspend());
+  await suspend();
   await page.clock.runFor(90_500);
   await expect(page.getByText('Pause vorbei')).toBeVisible();
   await expect.poll(planned).toBe(0);

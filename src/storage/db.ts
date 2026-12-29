@@ -96,15 +96,17 @@ async function atomically(write: (tx: WriteTx, run: (step: Promise<unknown>) => 
   await tx.done;
 }
 
+async function deleteTests(tx: WriteTx, matches: (test: TestResult) => boolean): Promise<void> {
+  for (let cursor = await tx.objectStore('tests').openCursor(); cursor; cursor = await cursor.continue()) {
+    if (matches(cursor.value)) await cursor.delete();
+  }
+}
+
 /** Saving a test of the same session again, or typing in the same test again, replaces it. */
 async function putTest(tx: WriteTx, test: TestResult): Promise<void> {
-  const store = tx.objectStore('tests');
-  const isSame = (old: TestResult) =>
-    old.sessionId === test.sessionId && (test.sessionId !== null || (old.type === test.type && old.round === test.round));
-  for (let cursor = await store.openCursor(); cursor; cursor = await cursor.continue()) {
-    if (isSame(cursor.value)) await cursor.delete();
-  }
-  await store.add(test);
+  await deleteTests(tx, (old) =>
+    old.sessionId === test.sessionId && (test.sessionId !== null || (old.type === test.type && old.round === test.round)));
+  await tx.objectStore('tests').add(test);
 }
 
 /** Ended session, program position and test result belong together. */
@@ -116,11 +118,27 @@ export function saveFinished(session: Session, program: ProgramState, test?: Tes
   });
 }
 
+/** Corrected values of a past session; the program position stays as it is. */
+export function saveCorrected(session: Session, test?: TestResult): Promise<void> {
+  return atomically((tx, run) => {
+    run(tx.objectStore('sessions').put(session));
+    if (test) run(putTest(tx, test));
+  });
+}
+
 /** Start test typed in by hand: sets up the program without a session. */
 export function saveManualTest(test: TestResult, program: ProgramState): Promise<void> {
   return atomically((tx, run) => {
     run(tx.objectStore('state').put(program, 'program'));
     run(putTest(tx, test));
+  });
+}
+
+/** Removes a session and the test result that belongs to it. */
+export function deleteSession(id: string): Promise<void> {
+  return atomically((tx, run) => {
+    run(tx.objectStore('sessions').delete(id));
+    run(deleteTests(tx, (test) => test.sessionId === id));
   });
 }
 

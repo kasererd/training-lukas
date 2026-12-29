@@ -9,7 +9,8 @@ export interface Countdown {
   extended?: true;
 }
 
-export type CueKind = 'tick' | 'half' | 'end';
+/** `beat` and `up` count the tempo of a set. */
+export type CueKind = 'tick' | 'half' | 'end' | 'beat' | 'up';
 
 export interface Cue {
   at: number;

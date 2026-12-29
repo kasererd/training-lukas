@@ -151,12 +151,15 @@ export function sessionPhase({ mode, sessionNumber, reducedSets }: SessionPlan):
   return reducedSets ? PHASES[0] : phaseOf(sessionNumber);
 }
 
-/** Exercises of a session in order. Tests have none, see TEST_STEPS. */
-export function plannedExercises({ kind, mode, sessionNumber, reducedSets }: SessionPlan): PlannedExercise[] {
+/** Exercises of a session in order. `rests` are the user's own rests; the short version keeps its fixed one. Tests have none, see TEST_STEPS. */
+export function plannedExercises(
+  { kind, mode, sessionNumber, reducedSets }: SessionPlan, rests: Readonly<Record<string, number>> = {},
+): PlannedExercise[] {
+  const restOf = (exercise: Exercise) => rests[exercise.id] ?? exercise.restSeconds;
   if (kind === 'test') return [];
   if (kind === 'C') {
     return WORKOUT_C.exercises.map(getExercise).map((exercise) => ({
-      exercise, sets: exercise.sets, restSeconds: exercise.restSeconds,
+      exercise, sets: exercise.sets, restSeconds: restOf(exercise),
     }));
   }
   const workout = WORKOUTS[kind];
@@ -167,7 +170,7 @@ export function plannedExercises({ kind, mode, sessionNumber, reducedSets }: Ses
   }
   const phase = (sessionPhase({ kind, mode, sessionNumber, reducedSets }) ?? PHASES[0]!).id;
   return [...workout.main, ...workout.extra].map(getExercise).map((exercise) => ({
-    exercise, sets: setsInPhase(exercise, phase), restSeconds: exercise.restSeconds,
+    exercise, sets: setsInPhase(exercise, phase), restSeconds: restOf(exercise),
   }));
 }
 

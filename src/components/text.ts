@@ -29,4 +29,6 @@ export function levelText(exercise: Exercise, program: ProgramState): string {
   return exercise.levels.length === 1 ? text : `Stufe ${level}: ${text}${load}`;
 }
 
+export const formatDate = (date: Date) => date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 export const formatKg = (kg: number) => `${String(kg).replace('.', ',')} kg`;

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 export type PreviewKind = 'next' | 'C';
 export type Screen =
   | { name: 'home' }
+  | { name: 'history' }
+  | { name: 'session'; id: string }
   | { name: 'exercises' }
   | { name: 'settings' }
   | { name: 'exercise'; id: string }

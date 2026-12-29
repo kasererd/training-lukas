@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { SafetyNotes } from '../components/SafetyNotes.tsx';
 import { useCountdown } from '../components/useCountdown.ts';
-import { WRIST_WARNING } from '../data/exercises.ts';
+import { Stepper } from '../components/Stepper.tsx';
+import { EXERCISES, WRIST_WARNING } from '../data/exercises.ts';
+import { SHORT_REST_SECONDS } from '../data/program.ts';
 import { type AppSettings, cueSettings } from '../logic/settings.ts';
+import type { Snapshot } from '../storage/db.ts';
+import type { StoreActions } from '../storage/useStore.ts';
+import { BackupSettings } from './BackupSettings.tsx';
 
 const SOUND_TEST_SECONDS = 10;
 
@@ -15,7 +20,35 @@ function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (
   );
 }
 
-export function Settings({ settings, onChange }: { settings: AppSettings; onChange: (change: Partial<AppSettings>) => void }) {
+interface Props {
+  data: Snapshot;
+  settings: AppSettings;
+  actions: StoreActions;
+  onReplaced: () => void;
+}
+
+/** Own rests per exercise; the short version keeps its fixed rest. */
+function Rests({ rests, onChange }: { rests: AppSettings['rests']; onChange: (rests: AppSettings['rests']) => void }) {
+  return (
+    <details>
+      <summary>Pausen je Übung</summary>
+      <p className="muted">Gilt für volle Einheiten und Einheit C. Die Kurzversion hat immer {SHORT_REST_SECONDS} s Pause.</p>
+      {EXERCISES.map(({ id, name, restSeconds }) => (
+        <Stepper
+          key={id} label={name} unit="s" step={5} value={rests[id] ?? restSeconds}
+          onChange={(seconds) => {
+            const { [id]: _old, ...others } = rests;
+            onChange(seconds === restSeconds ? others : { ...others, [id]: seconds });
+          }}
+        />
+      ))}
+      <button type="button" className="wide" disabled={Object.keys(rests).length === 0} onClick={() => onChange({})}>Alle Pausen zurücksetzen</button>
+    </details>
+  );
+}
+
+export function Settings({ data, settings, actions, onReplaced }: Props) {
+  const onChange = actions.settings;
   const timer = useCountdown(cueSettings(settings));
   return (
     <main>
@@ -52,7 +85,11 @@ export function Settings({ settings, onChange }: { settings: AppSettings; onChan
             </button>
           ))}
         </fieldset>
+        <Toggle checked={settings.tempoTones} onChange={(tempoTones) => onChange({ tempoTones })}>Takttöne bei langsamen Liegestützen</Toggle>
+        <Rests rests={settings.rests} onChange={(rests) => onChange({ rests })} />
       </section>
+
+      <BackupSettings data={data} settings={settings} actions={actions} onReplaced={onReplaced} />
 
       <section>
         <h2>Hinweise</h2>

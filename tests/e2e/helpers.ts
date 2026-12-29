@@ -64,3 +64,27 @@ export async function seed(page: Page, data: { program?: object; sessions?: obje
   }, data);
   await page.reload();
 }
+
+/** Counts planned tones; call before the page is opened. Vibration sets `window.vibrated`. */
+export async function trackTones(page: Page) {
+  await page.addInitScript(() => {
+    const live = new Set<AudioNode>();
+    navigator.vibrate = () => { Object.assign(window, { vibrated: true }); return true; };
+    const state = { live, audio: undefined as AudioContext | undefined };
+    Object.assign(window, { state });
+    const { start, disconnect } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (when) {
+      state.audio = this.context as AudioContext;
+      live.add(this);
+      start.call(this, when);
+    };
+    OscillatorNode.prototype.disconnect = function (this: OscillatorNode) {
+      live.delete(this);
+      (disconnect as () => void).call(this);
+    } as typeof disconnect;
+  });
+  type State = { state: { live: Set<AudioNode>; audio: AudioContext } };
+  const planned = () => page.evaluate(() => (window as unknown as State).state.live.size);
+  const suspend = () => page.evaluate(() => (window as unknown as State).state.audio.suspend());
+  return { planned, suspend };
+}

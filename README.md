@@ -2,7 +2,7 @@
 
 Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funktioniert ohne Internet und speichert alles nur auf dem Handy.
 
-**Stand:** Meilenstein 4. Starttest, die Einheiten A, B und C, Kurzversion und Fortsetzen funktionieren, alle Übungen und das Aufwärmen sind animiert. Verlauf und Sicherung folgen mit Meilenstein 5.
+**Stand:** Meilenstein 5. Alle geplanten Funktionen sind enthalten: Starttest, die Einheiten A, B und C, Kurzversion, Fortsetzen, Animationen, Verlauf und Sicherung.
 
 ## App am Handy installieren
 
@@ -28,9 +28,16 @@ Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funkti
 
 Die App lädt neue Versionen im Hintergrund und zeigt dann „Neue Version verfügbar“. Erst beim Tippen auf **Aktualisieren** wird sie gewechselt.
 
+## Verlauf
+
+Unter **Verlauf** stehen der Monatskalender, die Einheiten des Monats, der Fortschritt je Übung mit Bestwerten und der Testvergleich. Eine Einheit antippen, um falsche Werte zu ändern oder sie zu löschen.
+
 ## Datensicherung
 
-Die Trainingsdaten liegen nur auf dem Handy. Sichern lassen sie sich erst mit Meilenstein 5. Bis dahin die Chrome-Daten nicht löschen und die App nicht deinstallieren, sonst sind sie weg.
+Die Trainingsdaten liegen nur auf dem Handy. Wer die Chrome-Daten löscht oder die App deinstalliert, verliert sie. Deshalb regelmäßig sichern; nach 6 Einheiten ohne Sicherung erinnert die Startseite daran.
+
+- **Sichern:** **Einstellungen**, **Sicherung erstellen**. Die Datei an einem anderen Ort ablegen, zum Beispiel per Mail an sich selbst. Bietet das Handy kein Teilen an, liegt sie im Ordner „Downloads“.
+- **Einspielen:** **Einstellungen**, **Sicherung einspielen**, Datei wählen und **Ersetzen** tippen. Der bisherige Stand wird vorher als Datei gespeichert und dann vollständig ersetzt.
 
 ## Eigene Kopie veröffentlichen
 

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type AppSettings, type TestValues, readSettings } from '../logic/settings.ts';
 import type { ProgramState, Session, TestResult } from '../logic/types.ts';
-import { type Snapshot, loadAll, saveFinished, saveManualTest, saveProgram, saveSession, saveSettings } from './db.ts';
+import {
+  type Snapshot, deleteSession, loadAll, replaceAll, saveCorrected, saveFinished, saveManualTest, saveProgram, saveSession, saveSettings,
+} from './db.ts';
 
 export type StoreError = 'load' | 'save' | undefined;
 
@@ -33,6 +35,12 @@ export function useStore() {
       show({ ...current(), settings });
       void save(saveSettings(settings));
     };
+    /** Writes first and shows the new state only when it is stored; false when that failed. */
+    const saveAndLoad = async (write: Promise<void>): Promise<boolean> => {
+      const saved = await save(write);
+      if (saved) await load();
+      return saved;
+    };
     return {
       load,
       session(session: Session) {
@@ -47,17 +55,12 @@ export function useStore() {
       },
       settings: (change: Partial<AppSettings>) => mergeSettings(change),
       testDraft: (sessionId: string, values: Partial<TestValues>) => mergeSettings({ testDraft: { sessionId, values } }),
-      /** Resolves to false when saving failed, so the screen can stay open. */
-      async finish(session: Session, program: ProgramState, test?: TestResult): Promise<boolean> {
-        const saved = await save(saveFinished(session, program, test));
-        if (saved) await load();
-        return saved;
-      },
-      async manualTest(test: TestResult, program: ProgramState): Promise<boolean> {
-        const saved = await save(saveManualTest(test, program));
-        if (saved) await load();
-        return saved;
-      },
+      // These resolve to false when saving failed, so the screen can stay open.
+      finish: (session: Session, program: ProgramState, test?: TestResult) => saveAndLoad(saveFinished(session, program, test)),
+      manualTest: (test: TestResult, program: ProgramState) => saveAndLoad(saveManualTest(test, program)),
+      correct: (session: Session, test?: TestResult) => saveAndLoad(saveCorrected(session, test)),
+      removeSession: (id: string) => saveAndLoad(deleteSession(id)),
+      replaceAll: (snapshot: Snapshot) => saveAndLoad(replaceAll(snapshot)),
     };
   }, []);
 

@@ -8,8 +8,10 @@ import { createExtraSession, createProgram, createSession } from './logic/progra
 import type { SessionMode } from './logic/types.ts';
 import { ExerciseDetails } from './screens/ExerciseDetails.tsx';
 import { Exercises } from './screens/Exercises.tsx';
+import { History, type HistoryView } from './screens/History.tsx';
 import { Home } from './screens/Home.tsx';
 import { Preview } from './screens/Preview.tsx';
+import { SessionDetails } from './screens/SessionDetails.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { ManualStartTest } from './screens/TestValuesForm.tsx';
 import { Workout } from './screens/Workout.tsx';
@@ -19,6 +21,7 @@ export type StartKind = SessionMode | 'C' | 'start-test';
 
 const TABS = [
   { name: 'home', label: 'Start' },
+  { name: 'history', label: 'Verlauf' },
   { name: 'exercises', label: 'Übungen' },
   { name: 'settings', label: 'Einstellungen' },
 ] as const;
@@ -31,6 +34,7 @@ export function App() {
   // Always active, also on the very first screen, so the app is stored for offline use at once.
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
   const [askLeave, setAskLeave] = useState(false);
+  const [historyView, setHistoryView] = useState<HistoryView>(() => ({ month: new Date() }));
   const { screen, go, replace, back } = useNavigation(() => setAskLeave(true));
 
   if (!data) {
@@ -85,6 +89,7 @@ export function App() {
   };
 
   const workout = screen.name === 'workout' ? data.sessions.find((s) => s.id === screen.id) : undefined;
+  const past = screen.name === 'session' ? data.sessions.find((s) => s.id === screen.id) : undefined;
   const isTab = TABS.some((tab) => tab.name === screen.name);
   const shared = { data, program, settings, actions };
 
@@ -105,11 +110,15 @@ export function App() {
         <Preview {...shared} kind={screen.kind} onStart={start} onOpen={(id) => go({ name: 'exercise', id })} onBack={back} />
       )}
       {screen.name === 'enter-test' && <ManualStartTest actions={actions} onDone={back} />}
+      {screen.name === 'history' && (
+        <History data={data} view={historyView} onView={setHistoryView} onOpen={(id) => go({ name: 'session', id })} />
+      )}
+      {past && <SessionDetails key={past.id} data={data} session={past} actions={actions} onBack={back} />}
       {screen.name === 'exercises' && <Exercises program={program} onOpen={(id) => go({ name: 'exercise', id })} />}
       {screen.name === 'exercise' && (
         <ExerciseDetails id={screen.id} program={data.program} onProgram={actions.program} onBack={back} />
       )}
-      {screen.name === 'settings' && <Settings settings={settings} onChange={actions.settings} />}
+      {screen.name === 'settings' && <Settings data={data} settings={settings} actions={actions} onReplaced={back} />}
       {workout && (
         <Workout
           key={workout.id} {...shared} session={workout} onLeave={back}

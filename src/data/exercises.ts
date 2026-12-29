@@ -8,6 +8,13 @@ export interface Range {
   max: number;
 }
 
+/** Seconds of one repetition; the way up is brisk. */
+export interface Tempo {
+  down: number;
+  /** Stop at the bottom. */
+  hold: number;
+}
+
 export interface Level {
   text: string;
   /** Replaces the range of the exercise. */
@@ -22,6 +29,8 @@ export interface Level {
   setup?: readonly string[];
   /** Logged with every set. */
   bandLayers?: 1 | 2;
+  /** Can be counted with quiet tones. */
+  tempo?: Tempo;
 }
 
 export interface Exercise {
@@ -254,6 +263,7 @@ const RING_ROW_UNDERHAND: Exercise = {
   progression: true,
 };
 
+const SLOW: Tempo = { down: 3, hold: 0 };
 const SLOW_PUSH_UP: Exercise = {
   id: 'slow-push-up',
   name: 'Liegestütze, langsam ablassen',
@@ -265,10 +275,10 @@ const SLOW_PUSH_UP: Exercise = {
   mistake: 'Das letzte Stück fallen lassen.',
   wrist: FLOOR_WRIST,
   levels: [
-    { text: 'Am Boden, 3 s ab' },
-    { text: 'Am Boden, 3 s ab und 1 s unten halten' },
-    { text: 'An den Ringen auf Hüfthöhe, 3 s ab', wrist: RING_WRIST, setup: ['Ringe auf Hüfthöhe'] },
-    { text: 'An den Ringen knapp über dem Boden, 3 s ab', wrist: RING_WRIST, setup: ['Ringe knapp über dem Boden'] },
+    { text: 'Am Boden, 3 s ab', tempo: SLOW },
+    { text: 'Am Boden, 3 s ab und 1 s unten halten', tempo: { down: 3, hold: 1 } },
+    { text: 'An den Ringen auf Hüfthöhe, 3 s ab', wrist: RING_WRIST, setup: ['Ringe auf Hüfthöhe'], tempo: SLOW },
+    { text: 'An den Ringen knapp über dem Boden, 3 s ab', wrist: RING_WRIST, setup: ['Ringe knapp über dem Boden'], tempo: SLOW },
   ],
   progression: true,
 };
@@ -459,5 +469,6 @@ export function levelOf(exercise: Exercise, level: number) {
     wrist: found.wrist ?? exercise.wrist,
     setup: found.setup ?? exercise.setup,
     bandLayers: found.bandLayers,
+    tempo: found.tempo,
   };
 }

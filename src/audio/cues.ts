@@ -1,10 +1,12 @@
 // Short tones generated with the Web Audio API and scheduled on the audio clock.
 import type { Cue, CueKind } from '../logic/timer.ts';
 
-const TONES: Record<CueKind, { hz: number; seconds: number }> = {
+const TONES: Record<CueKind, { hz: number; seconds: number; quiet?: number }> = {
   tick: { hz: 660, seconds: 0.12 },
   half: { hz: 520, seconds: 0.3 },
   end: { hz: 990, seconds: 0.6 },
+  beat: { hz: 440, seconds: 0.09, quiet: 0.35 },
+  up: { hz: 700, seconds: 0.14, quiet: 0.35 },
 };
 
 let context: AudioContext | undefined;
@@ -38,7 +40,7 @@ export function scheduleCues(cues: readonly Cue[], now: number, volume: number):
   if (!context || context.state !== 'running' || volume <= 0) return;
   const audio = context;
   for (const cue of cues) {
-    const { hz, seconds } = TONES[cue.kind];
+    const { hz, seconds, quiet = 1 } = TONES[cue.kind];
     const start = audio.currentTime + Math.max(0, cue.at - now) / 1000;
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
@@ -46,8 +48,8 @@ export function scheduleCues(cues: readonly Cue[], now: number, volume: number):
     oscillator.frequency.value = hz;
     // Soft edges avoid clicks.
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(volume, start + 0.01);
-    gain.gain.setValueAtTime(volume, start + seconds - 0.05);
+    gain.gain.linearRampToValueAtTime(volume * quiet, start + 0.01);
+    gain.gain.setValueAtTime(volume * quiet, start + seconds - 0.05);
     gain.gain.linearRampToValueAtTime(0, start + seconds);
     oscillator.connect(gain).connect(audio.destination);
     oscillator.onended = () => {

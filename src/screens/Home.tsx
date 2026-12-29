@@ -1,11 +1,13 @@
 import type { StartKind } from '../App.tsx';
 import { TestComparison } from '../components/TestComparison.tsx';
 import { sessionCount, sessionTitle } from '../components/text.ts';
+import { useBackup } from '../components/useBackup.ts';
 import type { PreviewKind } from '../components/useNavigation.ts';
 import { getExercise } from '../data/exercises.ts';
 import { LAST_SESSION, NEW_ROUND_SESSION, WEEKLY_C_GOAL, WEEKLY_MAIN_GOAL } from '../data/program.ts';
 import { weekStatus, weekStreak } from '../logic/calendar.ts';
 import { estimateMinutes } from '../logic/duration.ts';
+import { BACKUP_EVERY, sessionsWithoutBackup } from '../logic/history.ts';
 import {
   allEasier, breakInfo, createExtraSession, createSession, isRoundFinished, phaseOf, startNextRound,
 } from '../logic/program-engine.ts';
@@ -40,8 +42,23 @@ export function Home(props: Props) {
           <button type="button" className="main-button wide" onClick={() => onResume(active.id)}>Fortsetzen</button>
         </section>
       ) : data.program ? <ProgramCards {...props} /> : <StartTestCard {...props} />}
+      {data.program && <BackupReminder {...props} />}
       {data.program && <Progress data={data} />}
     </main>
+  );
+}
+
+function BackupReminder({ data, settings, actions }: Props) {
+  const { save, message } = useBackup(data, actions);
+  const open = sessionsWithoutBackup(data.sessions, settings.lastBackupAt);
+  if (message) return <p role="status">{message}</p>;
+  if (open < BACKUP_EVERY) return null;
+  return (
+    <section className="card">
+      <h2>Sicherung fällig</h2>
+      <p>{open} Einheiten sind noch in keiner Sicherung. Geht das Handy verloren, sind sie weg.</p>
+      <button type="button" className="wide" onClick={() => void save(true)}>Jetzt sichern</button>
+    </section>
   );
 }
 
@@ -81,7 +98,7 @@ function ProgramCards({ data, program, settings, actions, onStart, onPreview }: 
     <>
       <section className="card">
         <p className="muted">
-          {sessionCount(next.sessionNumber)}{phase && ` · Phase ${phase.id}: ${phase.name}`} · rund {estimateMinutes(next, program)} min
+          {sessionCount(next.sessionNumber)}{phase && ` · Phase ${phase.id}: ${phase.name}`} · rund {estimateMinutes(next, program, settings.rests)} min
         </p>
         <h2>{sessionTitle(next)}</h2>
         {pause.restDayHint && <p>Du hast {pause.days === 0 ? 'heute' : 'gestern'} schon trainiert. Ein freier Tag dazwischen ist besser.</p>}
@@ -99,14 +116,14 @@ function ProgramCards({ data, program, settings, actions, onStart, onPreview }: 
         {!isTest && (
           <>
             <button type="button" className="main-button wide" onClick={() => onStart('short')}>
-              Kurzversion (rund {estimateMinutes({ ...next, mode: 'short' }, program)} min)
+              Kurzversion (rund {estimateMinutes({ ...next, mode: 'short' }, program, settings.rests)} min)
             </button>
             <button type="button" className="wide" onClick={() => onPreview('next')}>Übungen ansehen</button>
           </>
         )}
       </section>
       <section className="card">
-        <p className="muted">Zusätzlich, einmal pro Woche · rund {estimateMinutes(extra, program)} min</p>
+        <p className="muted">Zusätzlich, einmal pro Woche · rund {estimateMinutes(extra, program, settings.rests)} min</p>
         <h2>{sessionTitle(extra)}</h2>
         <p>Barfuß. Geht auch am freien Tag.</p>
         <div className="actions">

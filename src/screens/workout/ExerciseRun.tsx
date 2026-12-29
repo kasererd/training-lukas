@@ -4,6 +4,7 @@ import { ExerciseAnimation } from '../../components/ExerciseAnimation.tsx';
 import { ExerciseInfo } from '../../components/ExerciseInfo.tsx';
 import { LevelPicker } from '../../components/LevelPicker.tsx';
 import { Stepper } from '../../components/Stepper.tsx';
+import { TempoButton } from '../../components/TempoButton.tsx';
 import { TimerBar } from '../../components/TimerBar.tsx';
 import { levelText, rangeText, unitText } from '../../components/text.ts';
 import { useCountdown } from '../../components/useCountdown.ts';
@@ -42,7 +43,7 @@ export function ExerciseRun({ data, program, settings, actions, session, onDone 
   const [choosing, setChoosing] = useState(false);
   const timer = useCountdown(cueSettings(settings), onTimeUp);
 
-  const planned = plannedExercises(session);
+  const planned = plannedExercises(session, settings.rests);
   const all = plannedSets(session);
   const after = (at: SetPosition) =>
     all[all.findIndex((p) => p.exerciseId === at.exerciseId && p.setIndex === at.setIndex) + 1];
@@ -190,7 +191,7 @@ export function ExerciseRun({ data, program, settings, actions, session, onDone 
   const previous = lastLoggedSet(session);
   const exercise = getExercise(at.exerciseId);
   const level = levelFor(exercise.id);
-  const { range } = levelOf(exercise, level);
+  const { range, tempo } = levelOf(exercise, level);
   const { sets } = planned.find((p) => p.exercise.id === exercise.id)!;
   const last = lastSets(session, data.sessions, exercise.id, level);
   const sides = sidesOf(at);
@@ -219,6 +220,9 @@ export function ExerciseRun({ data, program, settings, actions, session, onDone 
             <ExerciseInfo exercise={exercise} level={level} />
           </details>
         </>
+      )}
+      {stage.type === 'ready' && tempo && settings.tempoTones && settings.sound && (
+        <TempoButton key={at.setIndex} tempo={tempo} reps={range.max} volume={settings.volume} />
       )}
       {tools}
       {stage.type === 'ready' && previous && (
