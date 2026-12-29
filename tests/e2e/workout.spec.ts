@@ -34,6 +34,8 @@ test('guided start test keeps its values after a restart and sets the levels', a
   await button(page, 'Überspringen').click();
   await button(page, 'Fertig, Wert eintragen').click();
   await button(page, 'Anzahl: mehr').click();
+  // Saving takes a moment; without waiting the reload could overtake it.
+  await expect.poll(async () => (await stored(page)).settings.testDraft.values).toEqual({ pullUps: 5, pushUps: 1 });
   await page.reload();
 
   await button(page, 'Fortsetzen').click();
@@ -194,6 +196,7 @@ test('closed during the last rest of an exercise: the reserve question comes bac
   await skipWarmup(page);
   await doRepsSet(page);
   await button(page, 'Satz fertig').click();
+  await expect.poll(async () => (await stored(page)).sessions.at(-1).sets.length).toBe(2);
   await page.reload();
   await button(page, 'Fortsetzen').click();
   await button(page, 'Reserve 1').click();
@@ -222,6 +225,7 @@ test('more weight: accepted once even if the app is closed before the end; the n
   await toSummary();
   await page.getByRole('textbox').fill('Notiz');
   await button(page, 'Annehmen').click();
+  await expect.poll(async () => (await stored(page)).sessions.at(-1).note).toBe('Notiz');
   await page.reload();
   await toSummary();
   await expect(page.getByRole('textbox')).toHaveValue('Notiz');
