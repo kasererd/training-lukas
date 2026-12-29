@@ -1,8 +1,10 @@
-// Turns a skeleton into SVG path data: body outline and muscle surfaces.
+// Turns the side skeleton into SVG path data: body outline and muscle surfaces.
+// The front view (front-shapes.ts) uses the same limb and muscle functions with its own outlines.
 import type { MuscleId } from '../data/muscles.ts';
-import { BONE, type Bone, type Skeleton, type Vec, polar } from './skeleton.ts';
+import type { Leg, Skeleton } from './side.ts';
+import { type Bone, type Vec, polar } from './vec.ts';
 
-const n = (value: number) => (Math.round(value * 10) / 10).toString();
+export const n = (value: number) => (Math.round(value * 10) / 10).toString();
 // SVG y points down, the skeleton's y points up.
 const pt = (p: Vec) => `${n(p.x)} ${n(-p.y)}`;
 
@@ -23,7 +25,7 @@ export function closedCurve(points: Vec[]): string {
 }
 
 /** [position along the bone 0..1, width towards the front, width towards the back] in cm. */
-type Profile = readonly (readonly [number, number, number])[];
+export type Profile = readonly (readonly [number, number, number])[];
 
 export type LimbName = 'torso' | 'upperArm' | 'forearm' | 'thigh' | 'shank';
 
@@ -38,14 +40,24 @@ const PROFILES: Record<LimbName, Profile> = {
   shank: [[-0.03, 5.2, 4.8], [0.12, 5, 6.2], [0.32, 4.6, 7.2], [0.6, 3.9, 5], [0.85, 3.3, 3.4], [1.02, 3.4, 3.6]],
 };
 
-function pointOn(limb: LimbName, bone: Bone, t: number, front: number): Vec {
-  // The torso bone runs upwards, limb bones run downwards, so "front" flips.
-  const side = limb === 'torso' ? 90 : -90;
-  return polar(polar(bone.from, bone.angle, t * BONE[limb]), bone.angle + side, front);
+/** Outline of one limb. `side` is the direction of "front" relative to the bone. */
+export interface Limb {
+  bone: Bone;
+  profile: Profile;
+  side: number;
 }
 
-function widthAt(limb: LimbName, t: number): { front: number; back: number } {
-  const profile = PROFILES[limb];
+export const sideLimb = (name: LimbName, bone: Bone): Limb => ({
+  // The torso bone runs upwards, limb bones run downwards, so "front" flips.
+  bone, profile: PROFILES[name], side: name === 'torso' ? 90 : -90,
+});
+
+export function pointOn({ bone, side }: Limb, t: number, front: number): Vec {
+  const bulge = bone.bend ? bone.bend * Math.sin(Math.PI * Math.min(1, Math.max(0, t))) : 0;
+  return polar(polar(bone.from, bone.angle, t * bone.length), bone.angle + side, front - bulge);
+}
+
+function widthAt(profile: Profile, t: number): { front: number; back: number } {
   const found = profile.findIndex((row) => row[0] >= t);
   const next = found === -1 ? profile.length - 1 : found;
   const b = profile[next]!;
@@ -54,21 +66,24 @@ function widthAt(limb: LimbName, t: number): { front: number; back: number } {
   return { front: a[1] + (b[1] - a[1]) * f, back: a[2] + (b[2] - a[2]) * f };
 }
 
-export function limbPath(limb: LimbName, bone: Bone): string {
-  const profile = PROFILES[limb];
+export function limbPath(limb: Limb): string {
+  const { profile } = limb;
   return closedCurve([
-    ...profile.map(([t, front]) => pointOn(limb, bone, t, front)),
-    ...[...profile].reverse().map(([t, , back]) => pointOn(limb, bone, t, -back)),
+    ...profile.map(([t, front]) => pointOn(limb, t, front)),
+    ...[...profile].reverse().map(([t, , back]) => pointOn(limb, t, -back)),
   ]);
 }
 
-export interface MusclePatch {
+export interface MuscleArea {
   id: MuscleId;
-  limb: LimbName;
   /** Start and end along the bone. */
   span: readonly [number, number];
   /** Edges across the limb: -1 = back outline, 1 = front outline. */
   edges: readonly [number, number];
+}
+
+export interface MusclePatch extends MuscleArea {
+  limb: LimbName;
 }
 
 /** Muscles visible from the side, attached to their bone. */
@@ -92,7 +107,7 @@ export const SIDE_MUSCLES: readonly MusclePatch[] = [
 ];
 
 /** `tension` 0..1 makes a working muscle slightly thicker. */
-export function musclePath(patch: MusclePatch, bone: Bone, tension: number): string {
+export function musclePath(patch: MuscleArea, limb: Limb, tension: number): string {
   const steps = 7;
   const [start, end] = patch.span;
   const [back, front] = patch.edges;
@@ -101,13 +116,13 @@ export function musclePath(patch: MusclePatch, bone: Bone, tension: number): str
   for (let i = 0; i <= steps; i++) {
     const s = i / steps;
     const t = start + (end - start) * s;
-    const width = widthAt(patch.limb, t);
+    const width = widthAt(limb.profile, t);
     const cm = (edge: number) => edge * (edge > 0 ? width.front : width.back);
     const middle = (cm(back) + cm(front)) / 2;
     const belly = Math.sin(Math.PI * (0.06 + 0.88 * s)) ** 0.6 * (1 + 0.13 * tension);
     const half = ((cm(front) - cm(back)) / 2) * belly;
-    frontEdge.push(pointOn(patch.limb, bone, t, middle + half));
-    backEdge.push(pointOn(patch.limb, bone, t, middle - half));
+    frontEdge.push(pointOn(limb, t, middle + half));
+    backEdge.push(pointOn(limb, t, middle - half));
   }
   return closedCurve([...frontEdge, ...backEdge.reverse()]);
 }
@@ -132,7 +147,7 @@ export function neckPath({ torso, neck }: Skeleton): string {
   ]);
 }
 
-export function footPath({ foot, heel }: Skeleton): string {
+export function footPath({ foot, heel }: Leg): string {
   const at = (along: number, height: number) => polar(polar(heel, foot.angle, along), foot.angle - 90, height);
   return closedCurve([
     at(-4.5, 1.5), at(-1, 0), at(9, 0.6), at(18, 0), at(21.5, 1.2),
@@ -140,9 +155,18 @@ export function footPath({ foot, heel }: Skeleton): string {
   ]);
 }
 
-export function handPath({ hand }: Skeleton): string {
-  const at = (along: number, front: number) => polar(polar(hand.from, hand.angle, along), hand.angle - 90, front);
+export function handPath(hand: Bone): string {
+  const at = (along: number, front: number) => polar(polar(hand.from, hand.angle, (along * hand.length) / 8), hand.angle - 90, front);
   return closedCurve([
     at(-1, 2.4), at(3, 3.6), at(8, 4), at(11, 2.4), at(11.3, -1.5), at(8.5, -3.7), at(3, -3.3), at(-1, -2.4),
+  ]);
+}
+
+/** Backpack on the back of the torso. */
+export function backpackPath({ torso }: Skeleton): string {
+  const limb = sideLimb('torso', torso);
+  const at = (t: number, back: number) => pointOn(limb, t, -back);
+  return closedCurve([
+    at(0.2, 9), at(0.22, 20), at(0.4, 26), at(0.7, 27), at(0.92, 22), at(1.0, 12), at(0.8, 9.5), at(0.5, 7.5),
   ]);
 }

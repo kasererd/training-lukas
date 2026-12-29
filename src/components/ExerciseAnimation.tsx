@@ -10,18 +10,13 @@ interface Props {
   muscles?: MuscleUse;
 }
 
-/** Animation of an exercise or warm-up station; a labelled placeholder while it is missing. */
-export function ExerciseAnimation({ id, name, level = 1, muscles = { primary: [], secondary: [] } }: Props) {
+/** Constant, because a new object would restart the animation with every render. */
+const NO_MUSCLES: MuscleUse = { primary: [], secondary: [] };
+
+/** Animation of an exercise or warm-up station; two still pictures with reduced motion. */
+export function ExerciseAnimation({ id, name, level = 1, muscles = NO_MUSCLES }: Props) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const data = animationOf(id, level);
-  if (!data) {
-    return (
-      <div className="placeholder" role="img" aria-label={`${name}, Animation folgt`}>
-        <strong>{name}</strong>
-        <span>Animation folgt</span>
-      </div>
-    );
-  }
   if (!reducedMotion) return <Figure data={data} muscles={muscles} label={`Animation: ${name}`} />;
   return (
     <div className="stills">
@@ -30,7 +25,7 @@ export function ExerciseAnimation({ id, name, level = 1, muscles = { primary: []
         <figcaption>Start</figcaption>
       </figure>
       <figure>
-        <Figure data={data} muscles={muscles} label={`${name}, Endposition`} still={1} />
+        <Figure data={data} muscles={muscles} label={`${name}, Endposition`} still={data.end} />
         <figcaption>Ende</figcaption>
       </figure>
     </div>

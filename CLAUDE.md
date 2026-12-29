@@ -11,7 +11,7 @@ Verbindliche Vorgabe ist `local/plan.md` (nicht in Git, weil sie Persönliches e
 - Doku und Commits deutsch, Code und Kommentare englisch. Direkt auf `main`.
 - Ein Meilenstein nach dem anderen (Plan, Abschnitt 8). Danach prüfen, über `deliver` pushen (Projektregel) und auf Freigabe warten.
 - Logik in `src/logic/` ohne Zugriff auf Oberfläche oder Speicher.
-- Animationen: Übungen sind reine Daten in `src/animation/poses/`. Hände und Füße hängen an Kontaktpunkten; `tests/unit/animation.test.ts` prüft Kontakte und Gelenkgrenzen. Neue Posen zusätzlich ansehen.
+- Animationen: Übungen sind reine Daten in `src/animation/poses/`, je Ansicht ein Skelett (`side.ts`, `front.ts`, `closeups.ts`). Hände und Füße hängen an Kontaktpunkten; `tests/unit/animation.test.ts` prüft Kontakte und Gelenkgrenzen. Neue Posen zusätzlich ansehen.
 
 # Stolperfallen
 - `base` in `vite.config.ts` muss dem Namen des GitHub-Repos entsprechen.

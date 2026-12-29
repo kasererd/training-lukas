@@ -2,7 +2,7 @@
 
 Trainingsprogramm für zu Hause als App fürs Android-Handy (Chrome). Sie funktioniert ohne Internet und speichert alles nur auf dem Handy.
 
-**Stand:** Meilenstein 3. Starttest, die Einheiten A, B und C, Kurzversion und Fortsetzen funktionieren. Animiert ist bisher nur das Rudern an den Ringen, die anderen Übungen zeigen einen Platzhalter. Verlauf und Sicherung folgen mit Meilenstein 5.
+**Stand:** Meilenstein 4. Starttest, die Einheiten A, B und C, Kurzversion und Fortsetzen funktionieren, alle Übungen und das Aufwärmen sind animiert. Verlauf und Sicherung folgen mit Meilenstein 5.
 
 ## App am Handy installieren
 

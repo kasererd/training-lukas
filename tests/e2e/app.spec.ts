@@ -121,6 +121,22 @@ test('animation moves, and shows two stills with reduced motion', async ({ page 
   expect(await torso.first().getAttribute('d')).toBe(still);
 });
 
+test('warm-up animation keeps running while the countdown updates every second', async ({ page }) => {
+  await open(page);
+  await enterStartTest(page);
+  await button(page, 'Starten').click();
+  for (let i = 0; i < 2; i++) await button(page, 'Station überspringen').click();
+  await expect(page.getByRole('heading', { name: 'Katze-Kuh' })).toBeVisible();
+  // One cycle takes 5.6 s. Restarted every second, the head would hardly leave its first position.
+  const head = page.locator('[data-part=head]');
+  const heights: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    heights.push(await head.evaluate((path) => (path as SVGGraphicsElement).getBBox().y));
+    await page.waitForTimeout(200);
+  }
+  expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(5);
+});
+
 async function checkLayout(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   for (const element of await page.getByRole('button').all()) {
